@@ -27,7 +27,11 @@ params.forEach((param) => {
   locate[key] = value;
 });
 const types = locate.type.split(",");
-//油价
+
+/**
+ * 实时油价
+ * @type {promise<string>}
+ */
 let oilPrice = new Promise((resolve, reject) => {
   const query_addr = `http://m.qiyoujiage.com/${locate.location}.shtml`;
   $httpClient.get(
@@ -136,17 +140,21 @@ let oilPrice = new Promise((resolve, reject) => {
     }
   );
 });
-//金价
-let goldPrice = new Promise((resolve, reject) => {
+
+/**
+ * 实时金价
+ * @type {promise<string>}
+ */
+let goldPrice= new Promise((resolve, reject) => {
   if (locate.isShowGold == "false"){
     resolve("")
   }
-  const query_addr = "https://60s.viki.moe/v2/gold-price";
+  const query_addr = "https://v2.xxapi.cn/api/goldprice";
   $httpClient.get(
     {
       url: query_addr,
       headers: {
-        referer: "http://m.qiyoujiage.com/",
+        referer: "http://v2.xxapi.cn/",
         "user-agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36",
       },
@@ -155,11 +163,15 @@ let goldPrice = new Promise((resolve, reject) => {
       if (error) {
         console.log(`获取金价信息失败: URL=${query_addr}`);
         reject("获取金价信息失败, 详情查看日志");
-      } else {
+      } else if (response.status === 200) {
+        console.log(`获取金价信息成功: URL=${data}`);
         data = JSON.parse(data);
         resolve(
-          `${data.data.metals[0].name}: ${data.data.metals[0].today_price} ${data.data.metals[0].unit}`
+          `${data.data.bank_gold_bar_price[5].bank}: ${data.data.bank_gold_bar_price[5].price} 元/g`
         );
+      } else {
+        console.log(`获取金价信息失败: URL=${query_addr}, 状态码=${response.status}`);
+        reject("获取金价信息失败, 详情查看日志");
       }
     }
   );
