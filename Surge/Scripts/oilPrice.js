@@ -6,20 +6,18 @@ oilPrice = script-name=oilPrice,update-interval=43200
 oilPrice = type=generic,timeout=5,script-path=https://github.com/NUPIGM/QuanX/raw/main/Surge/Scripts/oilPrice.js
 */
 
-//  argument="title=油价信息⬇&location=fujian/fuzhou&type=92,95&isFriendlyTips=true&isShowGold=true";
-const input =
-  $argument ||
-  $persistentStore.read("oilPrice")
+//  argument="title=油价信息⬇&location=fujian/fuzhou&type=92,95&isAdjustTips=true&isShowGold=true";
+const input = $argument || $persistentStore.read("oilPrice");
 
 const params = input.split("&");
 let locate = {
   title: "实时油价信息",
+  icon: "fuelpump.fill",
+  isShowOil: true,
+  isShowGold: true,
   location: "shanxi-3/xian",
   type: "92,95,98,0",
-  icon: "fuelpump.fill",
-  isFriendlyTips: true,
-  isNotify:true,
-  isShowGold: false,
+  isAdjustTips: true,
 };
 
 params.forEach((param) => {
@@ -100,18 +98,17 @@ let oilPrice = new Promise((resolve, reject) => {
           }
         }
 
-        const friendly_tips = `\n下次${adjust_date}调整 ${adjust_trend} ${adjust_value}`;
+        const adjust_tips = `\n下次${adjust_date}调整 ${adjust_trend} ${adjust_value}`;
 
         if (prices.length !== 4) {
           console.log(
-            `解析油价信息失败, 数量=${prices.length}: URL=${query_addr}`
+            `解析油价信息失败, 数量=${prices.length}: URL=${query_addr}`,
           );
           reject("解析油价信息失败, 详情查看日志");
         } else {
-
           //[TODO] Notice
           //$persistentStore.write()
-          
+
           //正文
           let content = [];
           types.forEach((param) => {
@@ -133,11 +130,11 @@ let oilPrice = new Promise((resolve, reject) => {
             }
           });
           resolve(
-            `${content.join("\n")}${locate.isFriendlyTips ? friendly_tips : ""}`
+            `${content.join("\n")}${locate.isAdjustTips ? adjust_tips : ""}`,
           );
         }
       }
-    }
+    },
   );
 });
 
@@ -145,9 +142,9 @@ let oilPrice = new Promise((resolve, reject) => {
  * 实时金价
  * @type {promise<string>}
  */
-let goldPrice= new Promise((resolve, reject) => {
-  if (locate.isShowGold == "false"){
-    resolve("")
+let goldPrice = new Promise((resolve, reject) => {
+  if (locate.isShowGold == "false") {
+    resolve("");
   }
   const query_addr = "https://v2.xxapi.cn/api/goldprice";
   $httpClient.get(
@@ -167,21 +164,22 @@ let goldPrice= new Promise((resolve, reject) => {
         console.log(`获取金价信息成功: URL=${data}`);
         data = JSON.parse(data);
         resolve(
-          `${data.data.bank_gold_bar_price[5].bank}: ${data.data.bank_gold_bar_price[5].price} 元/g`
+          `${data.data.gold_recycle_price[2].gold_type}: ${data.data.gold_recycle_price[2].recycle_price} 元/g`,
         );
       } else {
-        console.log(`获取金价信息失败: URL=${query_addr}, 状态码=${response.status}`);
+        console.log(
+          `获取金价信息失败: URL=${query_addr}, 状态码=${response.status}`,
+        );
         reject("获取金价信息失败, 详情查看日志");
       }
-    }
+    },
   );
 });
 // 使用Promise.all来并行执行两个请求
-Promise.all([oilPrice, goldPrice])
-  .then(([oil, gold]) => {
-    $done({
-      title: locate.title+gold,
-      content: oil,
-      icon: locate.icon,
-    });
-  })
+Promise.all([oilPrice, goldPrice]).then(([oil, gold]) => {
+  $done({
+    title: locate.title,
+    content: oil + "\n" + gold,
+    icon: locate.icon,
+  });
+});
